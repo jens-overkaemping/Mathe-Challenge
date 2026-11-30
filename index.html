@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -121,7 +121,17 @@
             font-weight: bold;
             text-shadow: 0 0 10px var(--cyan);
         }
-.game-input {
+
+        .input-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .game-input {
             width: 150px;
             padding: 10px;
             font-size: 22px;
@@ -215,6 +225,11 @@
             cursor: not-allowed;
         }
 
+        #restartBtn {
+            display: none;
+            margin: 0 0 12px;
+        }
+
         .leaderboard-panel {
             padding: 20px;
             text-align: left;
@@ -303,6 +318,19 @@
             .box-container { height: 320px; }
             .falling-question { font-size: 25px; }
             .stats-container { font-size: 16px; }
+
+            .input-row {
+                gap: 8px;
+            }
+
+            .game-input {
+                width: 125px;
+            }
+
+            #restartBtn {
+                padding: 10px 14px;
+                font-size: 14px;
+            }
         }
     </style>
 </head>
@@ -338,17 +366,25 @@
             <div class="falling-question" id="questionText">Bereit?</div>
         </div>
 
-        <input
-            type="text"
-            id="userInput"
-            class="game-input"
-            placeholder="?"
-            aria-label="Ergebnis eingeben"
-            autocomplete="off"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            disabled
-        >
+        <div class="input-row">
+
+            <input
+                type="text"
+                id="userInput"
+                class="game-input"
+                placeholder="?"
+                aria-label="Ergebnis eingeben"
+                autocomplete="off"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                disabled
+            >
+
+            <button type="button" class="restart-btn" id="restartBtn">
+                Neustart
+            </button>
+
+        </div>
 
         <div class="answer-checking" id="answerChecking" role="status" aria-live="polite">
             <span class="loading-spinner" aria-hidden="true"></span>
@@ -367,9 +403,6 @@
         <div class="game-over" id="gameOver">
             <h2>Spiel beendet!</h2>
             <p>Deine Punkte: <strong id="finalScore">0</strong></p>
-            <button type="button" class="restart-btn" id="restartBtn">
-                Nochmal spielen
-            </button>
         </div>
 
         <p class="footer-note">Mathe-Trainer · Schulversion</p>
@@ -427,6 +460,8 @@ const gameCard = document.getElementById("gameCard");
 const gameArea = document.getElementById("gameArea");
 const questionText = document.getElementById("questionText");
 const userInput = document.getElementById("userInput");
+
+const answerChecking = document.getElementById("answerChecking");
 
 const scoreText = document.getElementById("scoreText");
 const highscoreText = document.getElementById("highscoreText");
@@ -598,8 +633,6 @@ function startFalling() {
             questionText.style.top = currentY + "px";
 
             if (requestInProgress) {
-                // Nicht vorzeitig Game Over auslösen, solange der Server
-                // eine bereits abgeschickte Antwort noch prüft.
                 reachedBottomWhileChecking = true;
             } else {
                 endGame();
@@ -650,8 +683,8 @@ async function startGame() {
         answerChecking.classList.remove("visible");
         userInput.placeholder = "?";
 
-
         startBtn.style.display = "none";
+        restartBtn.style.display = "inline-block";
 
         gameCard.style.borderColor = "#00d2ff";
         gameCard.style.boxShadow =
@@ -703,8 +736,6 @@ async function checkAnswer() {
 
     requestInProgress = true;
 
-    // Eingabe während der Prüfung sperren.
-    // Die Aufgabe und ihre Fallbewegung laufen unverändert weiter.
     userInput.disabled = true;
     answerChecking.classList.add("visible");
 
@@ -714,25 +745,20 @@ async function checkAnswer() {
             answer: answerText
         });
 
-        // Ist die Aufgabe inzwischen unten angekommen, bleibt das Spiel beendet.
         if (isGameOver) {
             requestInProgress = false;
             return;
         }
 
-        // FALSCHE ANTWORT
         if (!data.correct) {
             requestInProgress = false;
             answerChecking.classList.remove("visible");
 
-            // Ist die Aufgabe während der Prüfung unten angekommen,
-            // endet das Spiel direkt nach der falschen Antwort.
             if (reachedBottomWhileChecking) {
                 endGame();
                 return;
             }
 
-            // Dieselbe Aufgabe fällt an ihrer aktuellen Position weiter.
             userInput.value = "";
             userInput.disabled = false;
             userInput.focus();
@@ -740,9 +766,6 @@ async function checkAnswer() {
             return;
         }
 
-        // RICHTIGE ANTWORT
-        // Eine bestätigte richtige Antwort darf noch übernommen werden,
-        // auch wenn die Animation während der Serverprüfung unten ankam.
         reachedBottomWhileChecking = false;
         canAnswer = false;
 
@@ -760,7 +783,6 @@ async function checkAnswer() {
             comboText.textContent = "";
         }
 
-        // Neue Aufgabe anzeigen. showQuestion setzt ihre Position auf 0.
         answerChecking.classList.remove("visible");
         showQuestion(data);
 
@@ -774,8 +796,6 @@ async function checkAnswer() {
         userInput.placeholder = "?";
         userInput.disabled = false;
 
-        // Die Fallbewegung läuft bereits. startFalling setzt sie
-        // für die neue Aufgabe sauber mit der neuen Geschwindigkeit fort.
         startFalling();
         userInput.focus();
 
@@ -787,8 +807,6 @@ async function checkAnswer() {
 
         if (isGameOver) return;
 
-        // Bei einer fehlgeschlagenen Prüfung gibt es keine Zeitverlängerung:
-        // Ist die Aufgabe bereits unten, wird das Spiel beendet.
         if (reachedBottomWhileChecking) {
             userInput.disabled = true;
             endGame();
@@ -809,7 +827,6 @@ async function checkAnswer() {
             return;
         }
 
-        // Bei einem Verbindungsfehler läuft die aktuelle Aufgabe weiter.
         saveStatus.textContent =
             "Verbindung kurz unterbrochen. Bitte erneut versuchen.";
     }
@@ -904,8 +921,9 @@ loadHighscore();
 loadLeaderboard();
 
 userInput.disabled = true;
-restartBtn.disabled = false;
+restartBtn.disabled = true;
 
 </script>
 </body>
 </html>
+```
