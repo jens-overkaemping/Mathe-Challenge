@@ -319,19 +319,24 @@
             .falling-question { font-size: 25px; }
             .stats-container { font-size: 16px; }
 
-            .input-row {
-                gap: 8px;
-            }
+.input-row {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
 
-            .game-input {
-                width: 125px;
-            }
+.game-input {
+    width: 125px;
+}
 
-            #restartBtn {
-                padding: 10px 14px;
-                font-size: 14px;
-            }
-        }
+#restartBtn {
+    display: none;
+    position: absolute;
+    left: calc(50% + 150px);
+    white-space: nowrap;
+}
     </style>
 </head>
 
