@@ -525,6 +525,7 @@ async function loadLeaderboard() {
         .from("highscores")
         .select("player_name, score, created_at")
         .order("score", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(10);
 
     if (error) {
